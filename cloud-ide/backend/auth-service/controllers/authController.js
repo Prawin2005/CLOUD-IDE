@@ -52,4 +52,26 @@ const updatePlan = async (req, res, next) => {
     }
 };
 
-module.exports = { register, login, updatePlan };
+const changePassword = async (req, res, next) => {
+    try {
+        const { currentPassword, newPassword } = req.body;
+        
+        // Extract user ID from JWT token
+        const token = req.headers.authorization?.split(' ')[1];
+        if (!token) {
+            return res.status(401).json({ error: 'No token provided' });
+        }
+        
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret');
+        await authService.changePassword(decoded.id, currentPassword, newPassword);
+        
+        res.json({ message: 'Password updated successfully' });
+    } catch (error) {
+        if (error.message === 'Current password is incorrect') {
+            return res.status(400).json({ error: error.message });
+        }
+        res.status(500).json({ error: error.message });
+    }
+};
+
+module.exports = { register, login, updatePlan, changePassword };

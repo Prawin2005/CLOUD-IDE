@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useAetherStore } from '../store/useAetherStore';
 import { 
   User, Palette, Settings, Code, Cpu, 
-  CheckCircle2, AlertTriangle, Save
+  CheckCircle2, AlertTriangle, Save, Loader2
 } from 'lucide-react';
 
 const SettingsPage = () => {
@@ -17,18 +17,65 @@ const SettingsPage = () => {
   } = useAetherStore();
 
   const [passwordSuccess, setPasswordSuccess] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [selectedModel, setSelectedModel] = useState('gemini-2.5-flash');
 
-  const handlePasswordChange = (e) => {
+  // Read the logged-in user from localStorage
+  const user = useMemo(() => {
+    try {
+      const stored = localStorage.getItem('user');
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const username = user?.username || 'User';
+  const userEmail = user?.email || '';
+  const userInitials = username
+    .split(/[_\s-]+/)
+    .map(part => part[0]?.toUpperCase() || '')
+    .slice(0, 2)
+    .join('');
+
+  const handlePasswordChange = async (e) => {
     e.preventDefault();
     if (!currentPassword || !newPassword) return;
-    
-    setPasswordSuccess(true);
-    setCurrentPassword('');
-    setNewPassword('');
-    setTimeout(() => setPasswordSuccess(false), 3000);
+
+    setIsChangingPassword(true);
+    setPasswordError('');
+    setPasswordSuccess(false);
+
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch('http://localhost:5001/api/auth/change-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to change password');
+      }
+
+      setPasswordSuccess(true);
+      setCurrentPassword('');
+      setNewPassword('');
+      setTimeout(() => setPasswordSuccess(false), 3000);
+    } catch (err) {
+      setPasswordError(err.message);
+      setTimeout(() => setPasswordError(''), 4000);
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
 
   return (
@@ -270,14 +317,14 @@ const SettingsPage = () => {
 
             <div className="space-y-4">
               
-              {/* Profile card */}
+              {/* Profile card - showing actual user data */}
               <div className="flex items-center gap-3 p-3 bg-themeInput border border-themeBorder rounded-2xl">
                 <div className="w-10 h-10 bg-gradient-to-tr from-blue-500 to-purple-500 rounded-full flex items-center justify-center font-bold text-sm text-white">
-                  DC
+                  {userInitials || 'U'}
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-themeText">Developer Candidate</h4>
-                  <span className="text-[10px] text-themeTextSecondary">candidate@cloudide.dev</span>
+                  <h4 className="text-xs font-bold text-themeText">{username}</h4>
+                  {userEmail && <span className="text-[10px] text-themeTextSecondary">{userEmail}</span>}
                 </div>
               </div>
 
@@ -301,12 +348,24 @@ const SettingsPage = () => {
                   />
                 </div>
 
+                {/* Error message */}
+                {passwordError && (
+                  <p className="text-rose-400 text-xs text-center bg-rose-500/10 p-2 rounded-xl border border-rose-500/20">
+                    {passwordError}
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  disabled={!currentPassword || !newPassword}
+                  disabled={!currentPassword || !newPassword || isChangingPassword}
                   className="w-full py-2.5 btn-glass hover:bg-themeAccentBlue/10 text-themeText text-xs font-bold rounded-xl border border-themeBorder transition disabled:opacity-50 disabled:pointer-events-none flex items-center justify-center gap-1.5 hover:scale-[1.01]"
                 >
-                  {passwordSuccess ? (
+                  {isChangingPassword ? (
+                    <>
+                      <Loader2 size={12} className="animate-spin" />
+                      Updating...
+                    </>
+                  ) : passwordSuccess ? (
                     <>
                       <CheckCircle2 size={12} className="text-themeAccentEmerald" />
                       Password Updated!
@@ -339,3 +398,4 @@ const SettingsPage = () => {
 };
 
 export default SettingsPage;
+

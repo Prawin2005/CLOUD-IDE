@@ -51,4 +51,22 @@ const updatePlan = async (email, plan) => {
     return user;
 };
 
-module.exports = { register, login, updatePlan };
+const changePassword = async (userId, currentPassword, newPassword) => {
+    const user = await User.findById(userId);
+    if (!user) {
+        throw new Error('User not found');
+    }
+
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+        throw new Error('Current password is incorrect');
+    }
+
+    // Use save() to trigger the pre-save bcrypt hook
+    user.password = newPassword;
+    await user.save();
+
+    return user;
+};
+
+module.exports = { register, login, updatePlan, changePassword };
