@@ -1,0 +1,260 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── Global Base Variable Tokens ────────────────────────────── */
+@layer base {
+  :root {
+    --bg-base: #030712;
+    --bg-panel: rgba(11, 17, 32, 0.6);
+    --bg-card: rgba(17, 24, 39, 0.45);
+    --border-color: rgba(255, 255, 255, 0.06);
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    
+    --accent-blue: #3b82f6;
+    --accent-purple: #8b5cf6;
+    --accent-emerald: #10b981;
+    --glow-cyan: #22d3ee;
+    
+    --input-bg: #090d16;
+    --input-border: rgba(255, 255, 255, 0.08);
+    --input-focus-border: #3b82f6;
+    
+    --btn-primary-bg: linear-gradient(135deg, #4f46e5, #8b5cf6);
+    --btn-secondary-bg: rgba(255, 255, 255, 0.05);
+    --shadow-premium: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    
+    --glass-blur: 16px;
+    --glass-opacity: 0.4;
+  }
+
+  .light-mode {
+    /* Sky-blue page background */
+    --bg-base: #eef4ff;
+    /* Sidebar/nav panels — white with a hint of blue border */
+    --bg-panel: rgba(255, 255, 255, 0.92);
+    /* Cards — crisp pure white so they pop against the blue base */
+    --bg-card: #ffffff;
+    /* Borders — visible indigo edge so cards have clear definition */
+    --border-color: rgba(99, 102, 241, 0.16);
+    --text-primary: #0f172a;
+    --text-secondary: #3b4a6b;
+
+    --accent-blue: #2563eb;
+    --accent-purple: #7c3aed;
+    --accent-emerald: #059669;
+    --glow-cyan: #0284c7;
+
+    /* Inputs — clean white */
+    --input-bg: #ffffff;
+    --input-border: rgba(99, 102, 241, 0.2);
+    --input-focus-border: #2563eb;
+
+    --btn-primary-bg: linear-gradient(135deg, #2563eb, #7c3aed);
+    --btn-secondary-bg: rgba(99, 102, 241, 0.06);
+    /* Crisp blue-tinted shadow so white cards lift off the blue bg */
+    --shadow-premium: 0 1px 3px rgba(99, 102, 241, 0.08),
+                      0 8px 24px -4px rgba(59, 130, 246, 0.12);
+
+    --glass-blur: 0px;
+    --glass-opacity: 1;
+  }
+
+  html, body, #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--bg-base);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    transition: background-color 0.5s ease, color 0.3s ease;
+  }
+}
+
+/* ─── Design System Components ─────────────────────────────── */
+@layer components {
+  /* Translucent frosted panels */
+  .glass-panel {
+    backdrop-filter: blur(var(--glass-blur));
+    background-color: var(--bg-panel);
+    border: 1px solid var(--border-color);
+    transition: background-color 0.5s ease, border-color 0.5s ease, backdrop-filter 0.5s ease;
+  }
+
+  /* Frosted clickable cards */
+  .glass-card {
+    backdrop-filter: blur(var(--glass-blur));
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-premium);
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  
+  .glass-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(59, 130, 246, 0.3);
+    box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.2);
+  }
+  
+  .light-mode .glass-card:hover {
+    border-color: rgba(37, 99, 235, 0.3);
+    box-shadow: 0 8px 30px -8px rgba(59, 130, 246, 0.22),
+                0 0 0 1px rgba(99, 102, 241, 0.12);
+  }
+
+  /* Premium glowing buttons */
+  .btn-gradient {
+    @apply px-4 py-2.5 rounded-xl font-semibold text-white transition-all duration-300 relative overflow-hidden;
+    background: var(--btn-primary-bg);
+    box-shadow: 0 4px 14px 0 rgba(99, 102, 241, 0.3);
+  }
+  
+  .btn-gradient:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px 0 rgba(99, 102, 241, 0.45);
+    filter: brightness(1.1);
+  }
+  
+  .btn-gradient:active {
+    transform: translateY(1px);
+  }
+
+  .btn-glass {
+    @apply glass-panel px-4 py-2.5 rounded-xl font-semibold text-themeText transition-all duration-300;
+  }
+  
+  .btn-glass:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    transform: translateY(-1px);
+  }
+  
+  .light-mode .btn-glass {
+    border-color: rgba(99, 102, 241, 0.15);
+  }
+
+  .light-mode .btn-glass:hover {
+    background-color: rgba(99, 102, 241, 0.07);
+    border-color: rgba(99, 102, 241, 0.25);
+  }
+
+  .nav-link-active {
+    @apply bg-gradient-to-r from-themeAccentBlue/10 to-themeAccentPurple/10 text-themeAccentBlue border-r-2 border-themeAccentBlue;
+  }
+
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 font-extrabold;
+  }
+  
+  .light-mode .text-gradient {
+    @apply bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600;
+  }
+}
+
+/* ─── Premium Animation System ────────────────────────────────── */
+@keyframes pulse-glow {
+  0%, 100% { 
+    opacity: 1; 
+    filter: drop-shadow(0 0 4px rgba(34, 211, 238, 0.6)); 
+  }
+  50% { 
+    opacity: 0.6; 
+    filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.8)); 
+  }
+}
+
+@keyframes gradient-move {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes scan-animation {
+  0% { transform: translateY(-100%); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(100%); opacity: 0; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+/* ─── High-Fidelity Animated Background Mesh ─────────────────── */
+.bg-mesh {
+  background: radial-gradient(circle at 30% 20%, rgba(59, 130, 246, 0.15) 0%, transparent 45%),
+              radial-gradient(circle at 80% 40%, rgba(139, 92, 246, 0.12) 0%, transparent 40%),
+              radial-gradient(circle at 40% 80%, rgba(34, 211, 238, 0.08) 0%, transparent 50%),
+              radial-gradient(circle at 10% 70%, rgba(236, 72, 153, 0.05) 0%, transparent 35%);
+  background-size: 200% 200%;
+  animation: gradient-move 20s ease infinite;
+}
+
+.light-mode .bg-mesh {
+  /* Richer blue-indigo mesh for a vibrant light identity */
+  background:
+    radial-gradient(circle at 15% 20%, rgba(59, 130, 246, 0.18) 0%, transparent 45%),
+    radial-gradient(circle at 85% 15%, rgba(99, 102, 241, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 70% 75%, rgba(139, 92, 246, 0.10) 0%, transparent 50%),
+    radial-gradient(circle at 25% 80%, rgba(14, 165, 233, 0.12) 0%, transparent 45%),
+    radial-gradient(circle at 50% 50%, rgba(99, 102, 241, 0.05) 0%, transparent 60%);
+  background-size: 200% 200%;
+  animation: gradient-move 22s ease infinite;
+}
+
+/* ─── Premium Scrollbar ───────────────────────────────────────── */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.15);
+  border-radius: 9999px;
+  transition: background 0.2s;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.3);
+}
+
+.light-mode .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(99, 102, 241, 0.22);
+}
+.light-mode .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.38);
+}
+
+/* ─── Typography & Code ────────────────────────────────────────── */
+code, pre, .font-mono {
+  font-family: 'JetBrains Mono', monospace !important;
+}
+
+/* ─── AI Scanner Screen ────────────────────────────────────────── */
+.ai-scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #8b5cf6, #3b82f6, #8b5cf6, transparent);
+  animation: scan-animation 2.5s linear infinite;
+  box-shadow: 0 0 10px rgba(139, 92, 246, 0.8);
+}
+
+.light-mode .ai-scan-line {
+  background: linear-gradient(90deg, transparent, #7c3aed, #2563eb, #7c3aed, transparent);
+  box-shadow: 0 0 8px rgba(124, 58, 237, 0.6);
+}

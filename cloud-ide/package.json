@@ -1,0 +1,25 @@
+{
+  "name": "cloud-ide-root",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend/*"
+  ],
+  "scripts": {
+    "install-all": "npm install && npm install --workspaces",
+    "start-frontend": "set PORT=3001 && npm start --workspace=frontend",
+    "start-auth": "npm start --workspace=auth-service",
+    "start-execution": "npm start --workspace=execution-engine",
+    "start-collab": "npm start --workspace=collaboration-service",
+    "start-ai": "npm start --workspace=ai-service",
+    "start-contest": "npm start --workspace=contest-service",
+    "start-payment": "npm start --workspace=payment-service",
+    "start-backend": "concurrently \"npm run start-auth\" \"npm run start-execution\" \"npm run start-ai\"",
+    "dev": "concurrently \"npm run start-backend\" \"npm run start-frontend\"",
+    "start": "npm run dev"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.3"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "contest-service",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {
+    "express": "^4.18.2",
+    "mongoose": "^7.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.3",
+    "string-similarity": "^4.0.4"
+  },
+  "scripts": {
+    "start": "node index.js"
+  }
+}
