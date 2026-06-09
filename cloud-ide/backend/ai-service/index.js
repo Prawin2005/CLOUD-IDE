@@ -1,13 +1,37 @@
 const express = require('express');
 const cors = require('cors');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
+const Groq = require('groq-sdk');
 require('dotenv').config();
 
 const app = express();
-app.use(cors());
+const allowedOrigins = [
+  process.env.FRONTEND_URL || 'http://localhost:3000',
+  'http://localhost:5173'
+];
+
+app.use(cors({
+  origin: function (origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true
+}));
 app.use(express.json({ limit: '2mb' }));
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+
+let groq;
+try {
+  if (process.env.GROQ_API_KEY) {
+    groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+  }
+} catch (e) {
+  console.error('[AI Service] Failed to initialize Groq SDK:', e.message);
+}
 
 // Helper to perform Gemini API calls with exponential backoff and model fallbacks
 async function callGemini(modelParams, execute, retries = 3, initialDelay = 1000) {
@@ -49,8 +73,117 @@ async function callGemini(modelParams, execute, retries = 3, initialDelay = 1000
   throw lastError || new Error('All fallback models failed');
 }
 
+// ─── Groq Fallback Helpers ───────────────────────────────────────────────────
+async function callGroqReview(prompt) {
+  if (!groq) throw new Error('Groq is not configured');
+  
+  const models = ['llama-3.3-70b-specdec', 'llama-3.3-70b-versatile', 'mixtral-8x7b-32768'];
+  let lastError;
+  
+  for (const model of models) {
+    try {
+      console.log(`[AI Review] Attempting review with Groq model: ${model}`);
+      const chatCompletion = await groq.chat.completions.create({
+        messages: [{ role: "user", content: prompt }],
+        model,
+        temperature: 0.2,
+        response_format: { type: "json_object" },
+      });
+      const rawText = chatCompletion.choices[0].message.content.trim();
+      return JSON.parse(rawText);
+    } catch (err) {
+      console.warn(`[AI Review] Groq model ${model} failed:`, err.message);
+      lastError = err;
+    }
+  }
+  throw lastError || new Error('All Groq models failed');
+}
+
+async function callGroqChat(message, history, systemInstruction) {
+  if (!groq) throw new Error('Groq is not configured');
+  
+  const messages = [
+    { role: "system", content: systemInstruction }
+  ];
+  
+  for (const msg of history || []) {
+    messages.push({
+      role: msg.role === 'user' ? 'user' : 'assistant',
+      content: msg.text
+    });
+  }
+  
+  messages.push({ role: "user", content: message });
+  
+  const models = ['llama-3.3-70b-specdec', 'llama-3.3-70b-versatile', 'mixtral-8x7b-32768'];
+  let lastError;
+  
+  for (const model of models) {
+    try {
+      console.log(`[AI Chat] Attempting chat with Groq model: ${model}`);
+      const chatCompletion = await groq.chat.completions.create({
+        messages,
+        model,
+        temperature: 0.7,
+      });
+      return chatCompletion.choices[0].message.content;
+    } catch (err) {
+      console.warn(`[AI Chat] Groq model ${model} failed:`, err.message);
+      lastError = err;
+    }
+  }
+  throw lastError || new Error('All Groq models failed');
+}
+
+async function callGroqPlagiarism(prompt) {
+  if (!groq) throw new Error('Groq is not configured');
+  
+  const models = ['llama-3.3-70b-specdec', 'llama-3.3-70b-versatile', 'mixtral-8x7b-32768'];
+  let lastError;
+  
+  for (const model of models) {
+    try {
+      console.log(`[AI Plagiarism] Attempting scan with Groq model: ${model}`);
+      const chatCompletion = await groq.chat.completions.create({
+        messages: [{ role: "user", content: prompt }],
+        model,
+        temperature: 0.1,
+        response_format: { type: "json_object" }
+      });
+      return JSON.parse(chatCompletion.choices[0].message.content.trim());
+    } catch (err) {
+      console.warn(`[AI Plagiarism] Groq model ${model} failed:`, err.message);
+      lastError = err;
+    }
+  }
+  throw lastError || new Error('All Groq models failed');
+}
+
+async function callGroqInterviewHint(prompt) {
+  if (!groq) throw new Error('Groq is not configured');
+  
+  const models = ['llama-3.3-70b-specdec', 'llama-3.3-70b-versatile', 'mixtral-8x7b-32768'];
+  let lastError;
+  
+  for (const model of models) {
+    try {
+      console.log(`[AI Interview] Attempting hint with Groq model: ${model}`);
+      const chatCompletion = await groq.chat.completions.create({
+        messages: [{ role: "user", content: prompt }],
+        model,
+        temperature: 0.5,
+      });
+      return chatCompletion.choices[0].message.content.trim();
+    } catch (err) {
+      console.warn(`[AI Interview Hint] Groq model ${model} failed:`, err.message);
+      lastError = err;
+    }
+  }
+  throw lastError || new Error('All Groq models failed');
+}
+
 // ─── Health Check ─────────────────────────────────────────────────────────────
-app.get('/health', (req, res) => res.json({ status: 'ok', service: 'ai-service', model: 'gemini-2.5-flash' }));
+app.get('/health', (req, res) => res.json({ status: 'ok', service: 'ai-service', model: 'gemini-2.5-flash', hasGroqFallback: !!groq }));
 
 // ─── Structured Code Review ───────────────────────────────────────────────────
 app.post('/review', async (req, res) => {
@@ -235,7 +368,15 @@ ${trimmedCode}
 
   } catch (error) {
     console.error('[AI Review] Gemini API error:', error.message);
-    res.status(500).json({ error: error.message || 'Failed to perform code review' });
+    try {
+      console.log('[AI Review] Falling back to Groq...');
+      const groqResponse = await callGroqReview(prompt);
+      console.log(`[AI Review] ✅ Reviewed ${lang} code via Groq — Score: ${groqResponse.score}, Grade: ${groqResponse.grade}`);
+      res.json(groqResponse);
+    } catch (groqError) {
+      console.error('[AI Review] Groq fallback failed:', groqError.message);
+      res.status(500).json({ error: error.message || 'Failed to perform code review' });
+    }
   }
 });
 
@@ -289,7 +430,14 @@ Please keep the active code in mind when answering, especially if the user asks 
 
   } catch (error) {
     console.error('[AI Chat] Gemini API error:', error.message);
-    res.status(500).json({ error: error.message || 'Failed to generate chat response' });
+    try {
+      console.log('[AI Chat] Falling back to Groq...');
+      const reply = await callGroqChat(message, history, systemInstruction);
+      res.json({ reply });
+    } catch (groqError) {
+      console.error('[AI Chat] Groq fallback failed:', groqError.message);
+      res.status(500).json({ error: error.message || 'Failed to generate chat response' });
+    }
   }
 });
 
@@ -389,7 +537,15 @@ ${trimmedCode}
     res.json(parsed);
   } catch (error) {
     console.error('[AI Plagiarism] Gemini API error:', error.message);
-    res.status(500).json({ error: error.message || 'Failed to perform plagiarism analysis' });
+    try {
+      console.log('[AI Plagiarism] Falling back to Groq...');
+      const parsed = await callGroqPlagiarism(prompt);
+      console.log(`[AI Plagiarism] ✅ Scanned ${lang} code via Groq — Match Score: ${parsed.score}%`);
+      res.json(parsed);
+    } catch (groqError) {
+      console.error('[AI Plagiarism] Groq fallback failed:', groqError.message);
+      res.status(500).json({ error: error.message || 'Failed to perform plagiarism analysis' });
+    }
   }
 });
 
@@ -424,7 +580,14 @@ Guide their logical thinking, point out edge cases, or ask a guiding question to
     res.json({ hint });
   } catch (error) {
     console.error('[AI Interview] Gemini API error:', error.message);
-    res.status(500).json({ error: error.message || 'Failed to generate interview hint' });
+    try {
+      console.log('[AI Interview] Falling back to Groq...');
+      const hint = await callGroqInterviewHint(prompt);
+      res.json({ hint });
+    } catch (groqError) {
+      console.error('[AI Interview Hint] Groq fallback failed:', groqError.message);
+      res.status(500).json({ error: error.message || 'Failed to generate interview hint' });
+    }
   }
 });
 

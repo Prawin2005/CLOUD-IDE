@@ -46,7 +46,13 @@ class ContainerManager {
           Image: config.image,
           Cmd: ['tail', '-f', '/dev/null'],
           Tty: false,
-          HostConfig: { AutoRemove: false }
+          User: '1000:1000',
+          HostConfig: { 
+            AutoRemove: false,
+            Memory: 512 * 1024 * 1024, // 512 MB
+            NanoCPUs: 1000000000, // 1 CPU
+            NetworkMode: 'none'
+          }
         });
         await container.start();
         this.containers.set(lang, container);

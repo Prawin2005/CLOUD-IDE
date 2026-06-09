@@ -14,9 +14,9 @@ const connectDB = async (uri) => {
     });
     console.log('Successfully connected to MongoDB');
   } catch (err) {
-    console.error('CRITICAL: MongoDB connection failed!');
+    console.error('CRITICAL: MongoDB connection failed! Running in DB-less mode.');
     console.error(err.message);
-    process.exit(1); // Exit if DB connection fails - microservice should not run without DB
+    // process.exit(1); // Removed so backend can start without DB
   }
 };
 

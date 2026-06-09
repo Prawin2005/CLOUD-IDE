@@ -37,14 +37,16 @@ const login = async (req, res, next) => {
 
 const updatePlan = async (req, res, next) => {
     try {
-        const { email, plan } = req.body;
-        const user = await authService.updatePlan(email, plan);
+        const { plan } = req.body;
+        // Require the user to update their own plan (or check if admin)
+        const userId = req.user.id;
+        const user = await authService.updatePlanById(userId, plan);
         const token = jwt.sign(
             { id: user._id, role: user.role, plan: user.plan },
             process.env.JWT_SECRET || 'secret',
             { expiresIn: '1d' }
         );
-        const isTestUser = email === 'test@cloudide.com' || email === 'test@cloudide.dev' || email === 'admin@test.com';
+        const isTestUser = user.email === 'test@cloudide.com' || user.email === 'test@cloudide.dev' || user.email === 'admin@test.com';
         const isPro = isTestUser || user.plan === 'pro' || user.plan === 'enterprise';
         res.json({ token, user: { id: user._id, username: user.username, role: user.role, plan: user.plan, isPro, isTestUser } });
     } catch (error) {
@@ -56,14 +58,10 @@ const changePassword = async (req, res, next) => {
     try {
         const { currentPassword, newPassword } = req.body;
         
-        // Extract user ID from JWT token
-        const token = req.headers.authorization?.split(' ')[1];
-        if (!token) {
-            return res.status(401).json({ error: 'No token provided' });
-        }
+        // Extract user ID from req.user set by auth middleware
+        const userId = req.user.id;
         
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret');
-        await authService.changePassword(decoded.id, currentPassword, newPassword);
+        await authService.changePassword(userId, currentPassword, newPassword);
         
         res.json({ message: 'Password updated successfully' });
     } catch (error) {
