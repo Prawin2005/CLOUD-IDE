@@ -9,7 +9,8 @@ const app = express();
 // Restrict CORS for security
 const allowedOrigins = [
   process.env.FRONTEND_URL || 'http://localhost:3000',
-  'http://localhost:5173'
+  'http://localhost:5173',
+  'http://localhost:3001'
 ];
 
 app.use(cors({
